@@ -12,9 +12,9 @@ RouteMind is an **intelligent AI model routing platform** with a unified chat in
 **Current status:**
 
 - **Frontend** — React SPA fully functional. Client service layer (`src/services/api.js` + `chatService.js`) calls the live FastAPI `/chat` endpoint. Stats are persisted in-memory and updated via window events.
-- **Backend** — FastAPI service fully operational. Four live provider adapters (Gemini, Groq, NVIDIA NIM, OpenRouter) are integrated. Rule-based intent classifier with complexity detection, composite-scoring router, lazy-cached provider manager, and background health monitor are all active.
+- **Backend** — FastAPI service fully operational. Four live provider adapters (Gemini, Groq, NVIDIA NIM, OpenRouter) are integrated. SQLite-powered persistent chat sessions, background conversation context summarization, rule-based intent classification, composite-scoring router, lazy-cached provider manager, and background health monitor are all active. Security headers middleware protects the API.
 - **CI/CD** — GitHub Actions on every push to `main`: lint → test → build.
-- **Deployment** — Frontend on Vercel. Backend deployed and serving live requests.
+- **Deployment** — Frontend on Vercel. Backend deployed and serving live requests on Render.
 
 ---
 
@@ -24,14 +24,16 @@ RouteMind is an **intelligent AI model routing platform** with a unified chat in
 
 1. User submits prompt via React frontend
 2. `POST /chat` hits the FastAPI backend
-3. `RuleBasedIntentClassifier` classifies prompt → intent + confidence + complexity tier
-4. `LLMRouter` resolves intent × policy → `RoutingDecision` (provider, model, reason, score)
-5. `ProviderManager` retrieves cached provider instance
-6. `health_monitor` verifies provider health; healthy providers are always prioritised
-7. Provider adapter calls downstream LLM API (Gemini, Groq, NVIDIA NIM, OpenRouter)
-8. On failure: up to 3 retries on same provider, then execute provider failover chain
-9. Flat `ChatResponse` is returned to the frontend
-10. Frontend renders response + `RoutingCard` explainability panel
+3. `ConversationService` retrieves previous session history and active summaries
+4. `RuleBasedIntentClassifier` classifies prompt → intent + confidence + complexity tier
+5. `LLMRouter` resolves intent × policy → `RoutingDecision` (provider, model, reason, score)
+6. `ProviderManager` retrieves cached provider instance
+7. `health_monitor` verifies provider health; healthy providers are always prioritised
+8. Provider adapter calls downstream LLM API (Gemini, Groq, NVIDIA NIM, OpenRouter)
+9. On failure: up to 3 retries on same provider, then execute provider failover chain
+10. `ChatSessionService` logs the exchange and triggers `SummaryService` if token thresholds are exceeded
+11. Flat `ChatResponse` is returned to the frontend
+12. Frontend renders response + `RoutingCard` explainability panel
 
 ### Classifier Design
 
@@ -92,8 +94,10 @@ RouteMind/
 │   │   ├── config/
 │   │   │   ├── __init__.py               # Pydantic Settings
 │   │   │   └── pricing.py               # Per-model cost table
+│   │   ├── database.py                   # SQLite engine & sessions
+│   │   ├── models.py                     # SQLAlchemy ORM models
 │   │   ├── errors.py                     # Exception hierarchy
-│   │   ├── main.py                       # Composition root
+│   │   ├── main.py                       # Composition root, security middleware
 │   │   ├── providers/
 │   │   │   ├── __init__.py
 │   │   │   ├── base.py                   # BaseProvider ABC
@@ -110,9 +114,13 @@ RouteMind/
 │   │   │   └── chat.py                   # ChatRequest + flat ChatResponse
 │   │   └── services/
 │   │       ├── __init__.py
+│   │       ├── chat_session_service.py   # CRUD for SQLite memory
+│   │       ├── conversation_service.py   # Context hydration
+│   │       ├── summary_service.py        # LLM token compression
 │   │       ├── health_monitor.py         # Background EMA-latency tracker
 │   │       ├── provider_manager.py       # Lazy-loading registry
 │   │       └── router.py                 # Composite-scoring engine
+│   ├── routemind.db                      # Local SQLite store (auto-generated)
 │   ├── .env                              # Local secrets (never commit)
 │   ├── requirements.txt
 │   └── tests/

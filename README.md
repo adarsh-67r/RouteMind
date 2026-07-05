@@ -31,7 +31,9 @@ RouteMind eliminates the decision fatigue of choosing between AI tools. Instead 
 
 ### 4. Scalable Backend
 
-- **FastAPI:** Clean Python backend with health monitoring and CORS.
+- **FastAPI:** Clean Python backend with health monitoring, CORS, and strict Security Headers (HSTS, Anti-Clickjacking).
+- **Session Memory:** SQLite + SQLAlchemy database tracks conversations and persists message history.
+- **Context Compression:** Automatic AI summarization reduces token usage for long conversations.
 - **Provider Adapter Pattern:** `BaseProvider` ABC — adding a new LLM = one new file.
 - **Rule-Based Router:** Intent × Policy → model selection with automatic fallback.
 - **Extensible Classifier:** Regex-heuristic `RuleBasedIntentClassifier` with confidence scoring.
@@ -44,6 +46,7 @@ RouteMind eliminates the decision fatigue of choosing between AI tools. Instead 
 | :--------------------- | :----------------------------------------------------------- |
 | **Frontend Framework** | React 19 + Vite 8                                            |
 | **Backend Framework**  | FastAPI (Python 3.x) + Uvicorn                               |
+| **Database & ORM**     | SQLite + SQLAlchemy 2.0                                      |
 | **Styling**            | Tailwind CSS v4                                              |
 | **Routing**            | React Router v7                                              |
 | **Animations**         | Framer Motion                                                |
@@ -67,20 +70,26 @@ RouteMind/
 │   │   ├── classifier/
 │   │   │   └── intent_classifier.py  # BaseIntentClassifier + RuleBasedIntentClassifier
 │   │   ├── config.py            # Pydantic Settings + dotenv loader
-│   │   ├── main.py              # CORS, logging, router registration (lifespan)
+│   │   ├── database.py          # SQLite engine and sessionmaker
+│   │   ├── models.py            # SQLAlchemy ChatSession and ChatMessage models
+│   │   ├── main.py              # CORS, logging, security headers, routers
 │   │   ├── providers/
 │   │   │   ├── base.py          # Abstract BaseProvider + exception hierarchy
 │   │   │   ├── openai_provider.py   # Live OpenAI SDK integration
 │   │   │   ├── claude_provider.py   # ⚠️ Placeholder — NotImplementedError
-│   │   │   └── gemini_provider.py   # ⚠️ Placeholder — NotImplementedError
+│   │   │   └── gemini_provider.py   # ✅ Live Google GenAI integration
 │   │   ├── routes/
 │   │   │   ├── chat.py          # POST /chat — validates, classifies, routes, calls provider
 │   │   │   └── health.py        # GET / and GET /health
 │   │   ├── schemas/
 │   │   │   └── chat.py          # ChatRequest + ChatResponse (nested: response/routing/metadata)
 │   │   └── services/
-│   │       ├── provider_manager.py  # Lazy-loading provider registry + health cache
-│   │       └── router.py        # LLMRouter: intent × policy → RoutingDecision
+│   │       ├── chat_session_service.py # CRUD operations for chat memory
+│   │       ├── conversation_service.py # Fetches history + appends context summaries
+│   │       ├── summary_service.py      # LLM context compression
+│   │       ├── provider_manager.py     # Lazy-loading provider registry + health cache
+│   │       └── router.py               # LLMRouter: intent × policy → RoutingDecision
+│   ├── routemind.db             # Local SQLite database (auto-generated)
 │   ├── .env                     # Local environment variables (never commit secrets)
 │   ├── requirements.txt         # Python dependencies
 │   └── tests/                   # Pytest suite
@@ -290,11 +299,9 @@ If the selected provider is unavailable, RouteMind executes a 3-provider failove
 | #   | Severity  | File                   | Description                                                                                                                                     |
 | :-- | :-------- | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | 🔴 High   | `claude_provider.py`   | All methods raise `NotImplementedError` — no live Claude calls possible                                                                         |
-| 2   | 🔴 High   | `gemini_provider.py`   | All methods raise `NotImplementedError` — no live Gemini calls possible                                                                         |
-| 3   | 🔴 High   | `requirements.txt`     | Missing `anthropic`, `google-generativeai`, `pytest` packages                                                                                   |
-| 4   | 🔴 High   | `config.py`            | `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` not declared in `Settings` model                                                                       |
-| 5   | 🟡 Medium | `routes/chat.py`       | Uses `list_registered_providers()` instead of `get_available_providers()` — dead providers (Claude/Gemini) treated as available at routing time |
-| 6   | 🟡 Medium | `config.py`            | `CORS_ORIGINS` default missing `localhost:5173` and production Vercel URL                                                                       |
+| 2   | 🔴 High   | `config.py`            | `ANTHROPIC_API_KEY` not declared in `Settings` model                                                                                            |
+| 3   | 🟡 Medium | `routes/chat.py`       | Uses `list_registered_providers()` instead of `get_available_providers()` — dead providers (Claude) treated as available at routing time        |
+| 4   | 🟡 Medium | `config.py`            | `CORS_ORIGINS` default missing `localhost:5173` and production Vercel URL                                                                       |
 | 7   | 🟡 Medium | `services/api.js`      | 15 s `AbortController` timeout too short for GPT-4o / Gemini Pro on long responses                                                              |
 | 8   | 🟢 Low    | `intent_classifier.py` | Intent tie-breaking is non-deterministic (dict key order)                                                                                       |
 | 9   | 🟢 Low    | `router.py`            | `balanced` and `cost` policies resolve to identical models — no cost-weighted scoring                                                           |
