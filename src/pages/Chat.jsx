@@ -41,6 +41,73 @@ const Chat = () => {
     return () => window.removeEventListener('policy-updated', handlePolicyUpdate)
   }, [])
 
+  useEffect(() => {
+    const initSessions = async () => {
+      try {
+        const sessions = await chatService.getSessions()
+        if (sessions && sessions.length > 0) {
+          const formatted = sessions.map((s) => ({
+            id: s.id,
+            title: s.title,
+            timestamp: new Date(s.updated_at).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            }),
+          }))
+          setChatHistory(formatted)
+          setActiveChatId(formatted[0].id)
+
+          // Fetch messages for active session
+          const msgs = await chatService.getSessionMessages(formatted[0].id)
+          setConversationsMessages({
+            [formatted[0].id]: msgs.map((m) => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              time: new Date(m.timestamp).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            })),
+          })
+        }
+      } catch (err) {
+        console.error('Failed to fetch chat sessions:', err)
+      }
+    }
+    initSessions()
+  }, [])
+
+  useEffect(() => {
+    if (
+      activeChatId &&
+      activeChatId.length === 36 &&
+      (!conversationsMessages[activeChatId] || conversationsMessages[activeChatId].length === 0)
+    ) {
+      const fetchMessages = async () => {
+        try {
+          const msgs = await chatService.getSessionMessages(activeChatId)
+          setConversationsMessages((prev) => ({
+            ...prev,
+            [activeChatId]: msgs.map((m) => ({
+              id: m.id,
+              role: m.role,
+              content: m.content,
+              time: new Date(m.timestamp).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            })),
+          }))
+        } catch (err) {
+          console.error('Failed to fetch messages for session:', err)
+        }
+      }
+      fetchMessages()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChatId])
+
   const currentMessages = conversationsMessages[activeChatId] || []
 
   useEffect(() => {
@@ -59,7 +126,16 @@ const Chat = () => {
     setConversationsMessages((prev) => ({ ...prev, [newChat.id]: [] }))
   }
 
-  const handleDeleteChat = (id) => {
+  const handleDeleteChat = async (id) => {
+    if (id.length === 36) {
+      try {
+        await chatService.deleteSession(id)
+        showToast('Chat session deleted.', 'info')
+      } catch (err) {
+        console.error('Failed to delete session on backend:', err)
+        showToast('Failed to delete session on server.', 'error')
+      }
+    }
     const updated = chatHistory.filter((c) => c.id !== id)
     const newMessages = { ...conversationsMessages }
     delete newMessages[id]
@@ -75,7 +151,16 @@ const Chat = () => {
     }
   }
 
-  const handleRenameChat = (id, newTitle) => {
+  const handleRenameChat = async (id, newTitle) => {
+    if (id.length === 36) {
+      try {
+        await chatService.renameSession(id, newTitle)
+        showToast('Chat session renamed.', 'success')
+      } catch (err) {
+        console.error('Failed to rename session on backend:', err)
+        showToast('Failed to rename session on server.', 'error')
+      }
+    }
     setChatHistory((prev) => prev.map((c) => (c.id === id ? { ...c, title: newTitle } : c)))
   }
 
@@ -117,10 +202,10 @@ const Chat = () => {
 
     const historyPayload = currentMessages
       .filter((m) => {
-        const isValidRole = m.role === 'user' || m.role === 'assistant' || m.role === 'system';
-        const hasContent = m.content && typeof m.content === 'string' && m.content.trim().length > 0;
-        const isNotError = !hasContent || !m.content.startsWith('⚠️ **RouteMind API Error:**');
-        return isValidRole && hasContent && isNotError;
+        const isValidRole = m.role === 'user' || m.role === 'assistant' || m.role === 'system'
+        const hasContent = m.content && typeof m.content === 'string' && m.content.trim().length > 0
+        const isNotError = !hasContent || !m.content.startsWith('⚠️ **RouteMind API Error:**')
+        return isValidRole && hasContent && isNotError
       })
       .map((m) => ({
         role: m.role,
@@ -154,6 +239,7 @@ const Chat = () => {
 
       const model = backendResponse.selected_model
       const reply = backendResponse.content
+      const targetSessionId = backendResponse.conversation_id || chatIdAtSend
 
       setPendingModel(model)
 
@@ -163,30 +249,36 @@ const Chat = () => {
       const assistantMsgId = `assistant-${messageIdRef.current + 1}`
       setConversationsMessages((prev) => {
         const existingMsgs = prev[chatIdAtSend] || []
-        return {
-          ...prev,
-          [chatIdAtSend]: [
-            ...existingMsgs,
-            {
-              id: assistantMsgId,
-              role: 'assistant',
-              content: '',
-              time: 'Just now',
-              isStreaming: true,
-              routing: backendResponse,
-            },
-          ],
+        const updated = { ...prev }
+        if (chatIdAtSend !== targetSessionId) {
+          delete updated[chatIdAtSend]
         }
+        updated[targetSessionId] = [
+          ...existingMsgs,
+          {
+            id: assistantMsgId,
+            role: 'assistant',
+            content: '',
+            time: 'Just now',
+            isStreaming: true,
+            routing: backendResponse,
+          },
+        ]
+        return updated
       })
+
+      if (chatIdAtSend !== targetSessionId) {
+        setActiveChatId(targetSessionId)
+      }
 
       await delay(1200)
       messageIdRef.current += 1
 
       setConversationsMessages((prev) => {
-        const existingMsgs = prev[chatIdAtSend] || []
+        const existingMsgs = prev[targetSessionId] || []
         return {
           ...prev,
-          [chatIdAtSend]: existingMsgs.map((m) =>
+          [targetSessionId]: existingMsgs.map((m) =>
             m.id === assistantMsgId
               ? { ...m, content: reply, isStreaming: false, routing: backendResponse }
               : m
@@ -236,7 +328,12 @@ const Chat = () => {
               : 'New Workspace Chat'
           const shortened = titleText.length > 25 ? `${titleText.substring(0, 25)}...` : titleText
           const updated = [...prevHistory]
-          updated[chatIndex] = { ...chat, title: shortened }
+          updated[chatIndex] = { ...chat, id: targetSessionId, title: shortened }
+          return updated
+        }
+        if (chatIdAtSend !== targetSessionId) {
+          const updated = [...prevHistory]
+          updated[chatIndex] = { ...chat, id: targetSessionId }
           return updated
         }
         return prevHistory

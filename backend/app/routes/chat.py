@@ -12,8 +12,11 @@ from fastapi import APIRouter, HTTPException, Depends, status
 
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, TokenUsage
+from app.schemas.chat import ChatMessage
 from app.classifier import BaseIntentClassifier, RuleBasedIntentClassifier
-from app.services import ProviderManager, LLMRouter, build_messages
+from app.services import ProviderManager, LLMRouter, build_messages, chat_session_service
+from sqlalchemy.orm import Session
+from app.database import get_db
 from app.providers import (
     ProviderAuthenticationError,
     ProviderConnectionError,
@@ -65,6 +68,7 @@ async def process_chat_message(
     classifier: BaseIntentClassifier = Depends(get_classifier),
     routing_engine: LLMRouter = Depends(get_router),
     provider_mgr: ProviderManager = Depends(get_provider_manager),
+    db: Session = Depends(get_db),
 ) -> ChatResponse:
     """
     Orchestration controller for the RouteMind pipeline:
@@ -152,8 +156,42 @@ async def process_chat_message(
     if not attempts:
         attempts = [primary_provider_name, "gemini", "groq"]
 
+    session = None
+    session_id_to_use = request.session_id or request.conversation_id
+
+    # Try loading session from DB
+    if session_id_to_use:
+        try:
+            session = chat_session_service.get_session(db, session_id_to_use)
+        except Exception as e:
+            logger.warning("Could not load session from DB for id=%s: %s", session_id_to_use, str(e))
+
+    # If session doesn't exist, create a new one automatically
+    if not session:
+        first_msg = request.message
+        # Automatic title heuristic: use first message
+        title = first_msg[:37] + "..." if len(first_msg) > 40 else first_msg
+        try:
+            session = chat_session_service.create_session(db, title=title)
+        except Exception as e:
+            logger.error("Failed to auto-create session in database: %s", str(e))
+
+    # Load history from DB or fallback to request.history
+    if session:
+        try:
+            db_messages = chat_session_service.get_session_messages(db, session.id)
+            history = [
+                ChatMessage(role=msg.role, content=msg.content)
+                for msg in db_messages
+            ]
+        except Exception as e:
+            logger.error("Failed to retrieve session messages from database: %s", str(e))
+            history = request.history
+    else:
+        history = request.history
+
     # Build complete conversation messages history
-    conversation_messages = build_messages(request.history, request.message)
+    conversation_messages = build_messages(history, request.message)
 
     provider_response: Dict[str, Any] = {}
     used_fallback = False
@@ -240,6 +278,17 @@ async def process_chat_message(
                 
                 last_error = None
                 success = True
+                
+                # Save user and assistant messages in session history
+                if session:
+                    try:
+                        chat_session_service.save_message(db, session.id, "user", request.message)
+                        chat_session_service.save_message(
+                            db, session.id, "assistant", provider_response.get("response", "")
+                        )
+                    except Exception as e:
+                        logger.error("Failed to save conversation messages to database: %s", str(e))
+                        
                 break
             except ProviderAuthenticationError as e:
                 logger.error("Authentication error for provider %s: %s", attempt_provider_name, str(e))
@@ -390,7 +439,7 @@ async def process_chat_message(
     return ChatResponse(
         # Response content
         content=provider_response.get("response", ""),
-        conversation_id=request.conversation_id or "conv_routed_default",
+        conversation_id=session.id if session else (request.conversation_id or "conv_routed_default"),
         attachments=request.attachments,
         # Routing decision
         intent=intent_result.intent,

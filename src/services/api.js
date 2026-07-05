@@ -113,4 +113,56 @@ export const api = {
       throw error
     }
   },
+
+  /**
+   * Generic DELETE request helper.
+   * @param {string} endpoint
+   * @param {number} [timeout]
+   * @returns {Promise<any>}
+   */
+  async delete(endpoint, timeout) {
+    const url = `${BASE_URL}${endpoint}`
+    const options = {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/json',
+      },
+    }
+    try {
+      const response = await fetchWithTimeout(url, options, timeout)
+      if (response.status === 204) {
+        return null
+      }
+      return await handleResponse(response)
+    } catch (error) {
+      console.error(`DELETE ${endpoint} failed:`, error)
+      throw error
+    }
+  },
+
+  /**
+   * Generic PATCH request helper.
+   * @param {string} endpoint
+   * @param {object} body
+   * @param {number} [timeout]
+   * @returns {Promise<any>}
+   */
+  async patch(endpoint, body, timeout) {
+    const url = `${BASE_URL}${endpoint}`
+    const options = {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+    }
+    try {
+      const response = await fetchWithTimeout(url, options, timeout)
+      return await handleResponse(response)
+    } catch (error) {
+      console.error(`PATCH ${endpoint} failed:`, error)
+      throw error
+    }
+  },
 }

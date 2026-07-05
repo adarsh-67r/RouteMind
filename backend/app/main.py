@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from app.config import settings
 from app.routes.health import router as health_router
 from app.routes.chat import router as chat_router
+from app.routes.sessions import router as sessions_router
 from app.errors import BaseRouteMindError
 
 # Setup basic logging configuration as per standard practices
@@ -32,6 +33,12 @@ async def lifespan(app: FastAPI):
     Logs provider availability at startup for hackathon readiness.
     """
     logger.info("Starting up RouteMind Backend...")
+    
+    # Initialize SQLite database tables
+    from app.database import Base, engine
+    Base.metadata.create_all(bind=engine)
+    logger.info("Database tables initialized successfully.")
+
     logger.info("Provider Status:")
 
     from app.services import ProviderManager
@@ -114,3 +121,4 @@ app.add_middleware(
 # Register API routers
 app.include_router(health_router, tags=["System"])
 app.include_router(chat_router, tags=["Chat"])
+app.include_router(sessions_router)

@@ -37,6 +37,11 @@ class ChatRequest(BaseModel):
         description="Unique identifier for the chat conversation thread.",
         examples=["conv_8f3a9e2d"],
     )
+    session_id: Optional[str] = Field(
+        default=None,
+        description="Unique identifier for the persistent chat session database record.",
+        examples=["sess_8f3a9e2d"],
+    )
     routing_policy: Literal["balanced", "speed", "cost", "quality"] = Field(
         default="balanced",
         description="The routing policy preference to optimize AI model selection.",
