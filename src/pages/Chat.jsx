@@ -117,10 +117,10 @@ const Chat = () => {
 
     const historyPayload = currentMessages
       .filter((m) => {
-        const isValidRole = m.role === 'user' || m.role === 'assistant' || m.role === 'system';
-        const hasContent = m.content && typeof m.content === 'string' && m.content.trim().length > 0;
-        const isNotError = !hasContent || !m.content.startsWith('⚠️ **RouteMind API Error:**');
-        return isValidRole && hasContent && isNotError;
+        const isValidRole = m.role === 'user' || m.role === 'assistant' || m.role === 'system'
+        const hasContent = m.content && typeof m.content === 'string' && m.content.trim().length > 0
+        const isNotError = !hasContent || !m.content.startsWith('⚠️ **RouteMind API Error:**')
+        return isValidRole && hasContent && isNotError
       })
       .map((m) => ({
         role: m.role,
