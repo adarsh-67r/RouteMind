@@ -296,20 +296,20 @@ If the selected provider is unavailable, RouteMind executes a 3-provider failove
 
 ## ⚠️ Known Bugs
 
-| #   | Severity  | File                   | Description                                                                                                                                     |
-| :-- | :-------- | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 🔴 High   | `claude_provider.py`   | All methods raise `NotImplementedError` — no live Claude calls possible                                                                         |
-| 2   | 🔴 High   | `config.py`            | `ANTHROPIC_API_KEY` not declared in `Settings` model                                                                                            |
-| 3   | 🟡 Medium | `routes/chat.py`       | Uses `list_registered_providers()` instead of `get_available_providers()` — dead providers (Claude) treated as available at routing time        |
-| 4   | 🟡 Medium | `config.py`            | `CORS_ORIGINS` default missing `localhost:5173` and production Vercel URL                                                                       |
-| 7   | 🟡 Medium | `services/api.js`      | 15 s `AbortController` timeout too short for GPT-4o / Gemini Pro on long responses                                                              |
-| 8   | 🟢 Low    | `intent_classifier.py` | Intent tie-breaking is non-deterministic (dict key order)                                                                                       |
-| 9   | 🟢 Low    | `router.py`            | `balanced` and `cost` policies resolve to identical models — no cost-weighted scoring                                                           |
-| 10  | 🟢 Low    | `routes/chat.py`       | Flat `tokens × 0.000015` cost formula regardless of provider or model tier                                                                      |
-| 11  | 🟢 Low    | `ChatInput.jsx`        | Helper text uses `text-[11px]` — below the 12 px accessibility floor                                                                            |
-| 12  | 🟢 Low    | `Tooltip.jsx`          | Hover-only; not keyboard or screen-reader accessible                                                                                            |
-| 13  | 🟢 Low    | `Chat.jsx`             | `handleNewChat` in header is an inline lambda instead of calling the shared handler                                                             |
-| 14  | 🟢 Low    | `chatService.js`       | No SSE streaming — full response is buffered before rendering                                                                                   |
+| #   | Severity  | File                   | Description                                                                                                                              |
+| :-- | :-------- | :--------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 🔴 High   | `claude_provider.py`   | All methods raise `NotImplementedError` — no live Claude calls possible                                                                  |
+| 2   | 🔴 High   | `config.py`            | `ANTHROPIC_API_KEY` not declared in `Settings` model                                                                                     |
+| 3   | 🟡 Medium | `routes/chat.py`       | Uses `list_registered_providers()` instead of `get_available_providers()` — dead providers (Claude) treated as available at routing time |
+| 4   | 🟡 Medium | `config.py`            | `CORS_ORIGINS` default missing `localhost:5173` and production Vercel URL                                                                |
+| 7   | 🟡 Medium | `services/api.js`      | 15 s `AbortController` timeout too short for GPT-4o / Gemini Pro on long responses                                                       |
+| 8   | 🟢 Low    | `intent_classifier.py` | Intent tie-breaking is non-deterministic (dict key order)                                                                                |
+| 9   | 🟢 Low    | `router.py`            | `balanced` and `cost` policies resolve to identical models — no cost-weighted scoring                                                    |
+| 10  | 🟢 Low    | `routes/chat.py`       | Flat `tokens × 0.000015` cost formula regardless of provider or model tier                                                               |
+| 11  | 🟢 Low    | `ChatInput.jsx`        | Helper text uses `text-[11px]` — below the 12 px accessibility floor                                                                     |
+| 12  | 🟢 Low    | `Tooltip.jsx`          | Hover-only; not keyboard or screen-reader accessible                                                                                     |
+| 13  | 🟢 Low    | `Chat.jsx`             | `handleNewChat` in header is an inline lambda instead of calling the shared handler                                                      |
+| 14  | 🟢 Low    | `chatService.js`       | No SSE streaming — full response is buffered before rendering                                                                            |
 
 ---
 
