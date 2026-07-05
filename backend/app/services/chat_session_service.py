@@ -78,3 +78,17 @@ def rename_session(db: Session, session_id: str, new_title: str) -> Optional[Cha
     db.refresh(session)
     logger.info("Renamed database chat session: id=%s, new_title=%s", session_id, new_title)
     return session
+
+def update_session_summary(db: Session, session_id: str, summary: str) -> Optional[ChatSession]:
+    """Updates the summary and summary_updated_at of a chat session."""
+    session = get_session(db, session_id)
+    if not session:
+        logger.warning("Attempted to update summary for non-existent session: id=%s", session_id)
+        return None
+    session.summary = summary
+    session.summary_updated_at = datetime.datetime.now(datetime.timezone.utc)
+    db.commit()
+    db.refresh(session)
+    logger.info("Updated summary for database chat session: id=%s", session_id)
+    return session
+

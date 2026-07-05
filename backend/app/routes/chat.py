@@ -177,6 +177,7 @@ async def process_chat_message(
             logger.error("Failed to auto-create session in database: %s", str(e))
 
     # Load history from DB or fallback to request.history
+    db_messages = []
     if session:
         try:
             db_messages = chat_session_service.get_session_messages(db, session.id)
@@ -190,8 +191,28 @@ async def process_chat_message(
     else:
         history = request.history
 
-    # Build complete conversation messages history
-    conversation_messages = build_messages(history, request.message)
+    from app.services import summary_service
+    
+    if session and db_messages:
+        # Phase 3: Summarization Logic
+        if summary_service.should_summarize(session, db_messages):
+            logger.info("Triggering summarization for session %s", session.id)
+            try:
+                new_summary = summary_service.generate_summary(db_messages, provider_mgr, session.summary)
+                if new_summary:
+                    session = chat_session_service.update_session_summary(db, session.id, new_summary)
+            except Exception as e:
+                logger.error("Summarization failed safely: %s", str(e))
+
+    if session and session.summary:
+        # Build context using compressed history
+        logger.info("Using compressed context with summary for session %s", session.id)
+        base_context = summary_service.build_context(db_messages, session.summary)
+        base_context.append({"role": "user", "content": request.message})
+        conversation_messages = base_context
+    else:
+        # Build complete conversation messages history normally
+        conversation_messages = build_messages(history, request.message)
 
     provider_response: Dict[str, Any] = {}
     used_fallback = False

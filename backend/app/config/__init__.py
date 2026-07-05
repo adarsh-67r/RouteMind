@@ -43,6 +43,8 @@ class Settings(BaseModel):
     NVIDIA_NIM_BASE_URL: str = os.getenv("NVIDIA_NIM_BASE_URL", "https://integrate.api.nvidia.com/v1")
     OPENROUTER_API_KEY: str | None = os.getenv("OPENROUTER_API_KEY") or None
     MAX_CONVERSATION_MESSAGES: int = int(os.getenv("MAX_CONVERSATION_MESSAGES", "20"))
+    SUMMARY_TRIGGER_MESSAGES: int = int(os.getenv("SUMMARY_TRIGGER_MESSAGES", "20"))
+    RECENT_MESSAGE_WINDOW: int = int(os.getenv("RECENT_MESSAGE_WINDOW", "10"))
 
 
 # Global settings instance for import across the codebase

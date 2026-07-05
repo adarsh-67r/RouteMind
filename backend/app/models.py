@@ -26,6 +26,9 @@ class ChatSession(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
+    summary = Column(Text, nullable=True)
+    summary_updated_at = Column(DateTime, nullable=True)
+
     # Relationship to ChatMessage
     messages = relationship("ChatMessage", back_populates="session", cascade="all, delete-orphan")
 

@@ -39,6 +39,20 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables initialized successfully.")
 
+    # Lightweight migration for SQLite (Phase 3)
+    try:
+        with engine.begin() as conn:
+            from sqlalchemy import text
+            try:
+                conn.execute(text("ALTER TABLE chat_sessions ADD COLUMN summary TEXT"))
+                conn.execute(text("ALTER TABLE chat_sessions ADD COLUMN summary_updated_at DATETIME"))
+                logger.info("Added summary columns to chat_sessions table.")
+            except Exception:
+                # If column exists, it will throw an exception which we safely ignore
+                pass
+    except Exception as e:
+        logger.warning("Migration hook failed: %s", str(e))
+
     logger.info("Provider Status:")
 
     from app.services import ProviderManager
