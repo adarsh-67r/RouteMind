@@ -18,3 +18,8 @@ __pycache__/
 .DS_Store
 
 .ruff_cache
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
