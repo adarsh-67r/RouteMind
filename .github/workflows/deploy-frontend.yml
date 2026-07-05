@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Removed Node 24 forcing to ensure Vercel CLI compatibility
 
 concurrency:
   group: deploy-frontend-${{ github.ref }}
@@ -52,7 +52,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '20'
 
       - name: Enable Corepack & activate pnpm
         run: |
