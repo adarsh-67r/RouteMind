@@ -40,7 +40,7 @@ class OpenRouterProvider(BaseProvider):
         return "openrouter"
 
     def generate_response(
-        self, prompt: str, model: str = None, **kwargs
+        self, prompt: str, model: str = None, messages: list = None, **kwargs
     ) -> Dict[str, Any]:
         """
         Generates a non-streaming chat completion using OpenRouter.
@@ -48,6 +48,7 @@ class OpenRouterProvider(BaseProvider):
         Args:
             prompt: The string message to send.
             model: The target model name. If None, default is used.
+            messages: Optional list of conversation messages.
             **kwargs: Extra parameters passed to the request payload.
 
         Returns:
@@ -66,11 +67,10 @@ class OpenRouterProvider(BaseProvider):
             "Authorization": f"Bearer {self.api_key}",
             "Content-Type": "application/json",
         }
+        messages_to_use = messages if messages is not None else [{"role": "user", "content": prompt}]
         payload = {
             "model": model_to_use,
-            "messages": [
-                {"role": "user", "content": prompt}
-            ],
+            "messages": messages_to_use,
             **kwargs
         }
 

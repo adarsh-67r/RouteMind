@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Depends, status
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, TokenUsage
 from app.classifier import BaseIntentClassifier, RuleBasedIntentClassifier
-from app.services import ProviderManager, LLMRouter
+from app.services import ProviderManager, LLMRouter, build_messages
 from app.providers import (
     ProviderAuthenticationError,
     ProviderConnectionError,
@@ -152,6 +152,9 @@ async def process_chat_message(
     if not attempts:
         attempts = [primary_provider_name, "gemini", "groq"]
 
+    # Build complete conversation messages history
+    conversation_messages = build_messages(request.history, request.message)
+
     provider_response: Dict[str, Any] = {}
     used_fallback = False
     last_error = None
@@ -203,7 +206,9 @@ async def process_chat_message(
                 )
                 start_call_time = time.perf_counter()
                 provider_response = provider.generate_response(
-                    prompt=request.message, model=model_for_attempt
+                    prompt=request.message,
+                    model=model_for_attempt,
+                    messages=conversation_messages,
                 )
                 latency = (time.perf_counter() - start_call_time) * 1000.0
                 

@@ -115,12 +115,26 @@ const Chat = () => {
     setPendingModel(null)
     setLoadingStep(hasFiles ? 'Reading attachments...' : 'Analyzing Intent...')
 
+    const historyPayload = currentMessages
+      .filter((m) => {
+        const isValidRole = m.role === 'user' || m.role === 'assistant' || m.role === 'system';
+        const hasContent = m.content && typeof m.content === 'string' && m.content.trim().length > 0;
+        const isNotError = !hasContent || !m.content.startsWith('⚠️ **RouteMind API Error:**');
+        return isValidRole && hasContent && isNotError;
+      })
+      .map((m) => ({
+        role: m.role,
+        content: m.content.trim(),
+      }))
+
     const attachments = hasFiles ? attachedFiles.map((f) => f.name) : null
     const apiCallPromise = chatService.sendMessage(
       content.trim(),
       chatIdAtSend,
       routingPolicy,
-      attachments
+      attachments,
+      null,
+      historyPayload
     )
 
     const delay = (ms) =>

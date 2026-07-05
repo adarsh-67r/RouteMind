@@ -175,3 +175,38 @@ class TestChatEndpointPipeline:
         response = client.post("/chat", json={"message": "test"})
         data = response.json()
         assert data["estimated_cost"] >= 0.0
+
+    def test_chat_with_history_succeeds(self, client):
+        history = [
+            {"role": "user", "content": "My name is Pree."},
+            {"role": "assistant", "content": "Nice to meet you Pree!"}
+        ]
+        response = client.post(
+            "/chat",
+            json={
+                "message": "What is my name?",
+                "history": history,
+                "conversation_id": "conv_pree_123"
+            }
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["conversation_id"] == "conv_pree_123"
+        assert "content" in data
+
+    def test_chat_with_invalid_role_history_ignores_invalid_role(self, client):
+        history = [
+            {"role": "invalid_role", "content": "should be ignored"},
+            {"role": "user", "content": "My name is Pree."}
+        ]
+        response = client.post(
+            "/chat",
+            json={
+                "message": "What is my name?",
+                "history": history
+            }
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert "content" in data
+

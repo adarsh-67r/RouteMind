@@ -63,6 +63,41 @@ class TestGeminiProvider:
 
     @patch("app.providers.gemini_provider.settings")
     @patch("app.providers.gemini_provider.genai.Client")
+    def test_gemini_provider_with_messages(self, mock_client_cls, mock_settings):
+        mock_settings.GEMINI_API_KEY = "mock_key"
+        mock_client = MagicMock()
+        mock_client_cls.return_value = mock_client
+
+        # Mock generate_content response
+        mock_response = MagicMock()
+        mock_response.text = "Hello Pree"
+        mock_response.usage_metadata = None
+        mock_client.models.generate_content.return_value = mock_response
+
+        # Instantiate provider and run with messages
+        provider = GeminiProvider()
+        messages = [
+            {"role": "system", "content": "Instruction"},
+            {"role": "user", "content": "My name is Pree."},
+            {"role": "assistant", "content": "Hi Pree!"},
+            {"role": "user", "content": "What is my name?"}
+        ]
+        res = provider.generate_response("What is my name?", model="gemini-1.5-flash", messages=messages)
+
+        assert res["response"] == "Hello Pree"
+        # Verify generate_content was called with translated structure
+        called_args, called_kwargs = mock_client.models.generate_content.call_args
+        assert called_kwargs["contents"] == [
+            {"role": "user", "parts": [{"text": "My name is Pree."}]},
+            {"role": "model", "parts": [{"text": "Hi Pree!"}]},
+            {"role": "user", "parts": [{"text": "What is my name?"}]}
+        ]
+        # Config should have system_instruction
+        assert "config" in called_kwargs
+        assert called_kwargs["config"].system_instruction == "Instruction"
+
+    @patch("app.providers.gemini_provider.settings")
+    @patch("app.providers.gemini_provider.genai.Client")
     def test_gemini_auth_error(self, mock_client_cls, mock_settings):
         mock_settings.GEMINI_API_KEY = "mock_key"
         mock_client = MagicMock()
@@ -142,6 +177,32 @@ class TestGroqProvider:
         assert res["usage"]["prompt_tokens"] == 12
         assert res["usage"]["completion_tokens"] == 18
         assert res["usage"]["total_tokens"] == 30
+
+    @patch("app.providers.groq_provider.settings")
+    @patch("app.providers.groq_provider.OpenAI")
+    def test_groq_provider_with_messages(self, mock_openai_cls, mock_settings):
+        mock_settings.GROQ_API_KEY = "mock_key"
+        mock_client = MagicMock()
+        mock_openai_cls.return_value = mock_client
+
+        mock_choice = MagicMock()
+        mock_choice.message.content = "Response"
+        mock_response = MagicMock()
+        mock_response.choices = [mock_choice]
+        mock_response.usage = None
+        mock_client.chat.completions.create.return_value = mock_response
+
+        provider = GroqProvider()
+        messages = [
+            {"role": "user", "content": "hi"}
+        ]
+        res = provider.generate_response("hi", messages=messages)
+
+        assert res["response"] == "Response"
+        mock_client.chat.completions.create.assert_called_once_with(
+            model="llama-3.3-70b-versatile",
+            messages=messages
+        )
 
     @patch("app.providers.groq_provider.settings")
     @patch("app.providers.groq_provider.OpenAI")

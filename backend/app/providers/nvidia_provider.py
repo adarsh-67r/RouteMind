@@ -65,7 +65,7 @@ class NvidiaProvider(BaseProvider):
         return "nvidia"
 
     def generate_response(
-        self, prompt: str, model: str = None, **kwargs
+        self, prompt: str, model: str = None, messages: list = None, **kwargs
     ) -> Dict[str, Any]:
         """
         Generates a non-streaming chat completion using NVIDIA NIM.
@@ -73,6 +73,7 @@ class NvidiaProvider(BaseProvider):
         Args:
             prompt: The string message to send.
             model: The target model name. If None, default is used.
+            messages: Optional list of conversation messages.
             **kwargs: Extra parameters passed to the chat completions API.
 
         Returns:
@@ -84,12 +85,12 @@ class NvidiaProvider(BaseProvider):
         start_time = time.perf_counter()
         try:
             client = self.client
-            messages = [{"role": "user", "content": prompt}]
+            messages_to_use = messages if messages is not None else [{"role": "user", "content": prompt}]
 
             logger.info("Calling NVIDIA NIM API...")
             # API Call
             response = client.chat.completions.create(
-                model=model_to_use, messages=messages, **kwargs
+                model=model_to_use, messages=messages_to_use, **kwargs
             )
 
             latency_ms = (time.perf_counter() - start_time) * 1000

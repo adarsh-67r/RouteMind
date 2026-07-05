@@ -15,13 +15,14 @@ export const chatService = {
    * @param {string|null} [userId] - Unique user identifier.
    * @returns {Promise<object>} Nested ChatResponse object.
    */
-  async sendMessage(message, conversationId, routingPolicy, attachments = null, userId = null) {
+  async sendMessage(message, conversationId, routingPolicy, attachments = null, userId = null, history = []) {
     const payload = {
       message,
       conversation_id: conversationId,
       routing_policy: routingPolicy,
       attachments,
       user_id: userId,
+      history,
     }
 
     return await api.post('/chat', payload)

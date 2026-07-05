@@ -48,7 +48,7 @@ class BaseProvider(ABC):
 
     @abstractmethod
     def generate_response(
-        self, prompt: str, model: str = None, **kwargs
+        self, prompt: str, model: str = None, messages: list = None, **kwargs
     ) -> Dict[str, Any]:
         """
         Generates a non-streaming completion response from the model provider.

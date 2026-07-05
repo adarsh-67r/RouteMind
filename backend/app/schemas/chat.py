@@ -8,6 +8,14 @@ from pydantic import BaseModel, Field, field_validator
 from datetime import datetime, timezone
 
 
+class ChatMessage(BaseModel):
+    """
+    Schema for a single message in conversation history.
+    """
+    role: str = Field(..., description="The role of the message sender (user, assistant, system).")
+    content: str = Field(..., description="The textual content of the message.")
+
+
 class ChatRequest(BaseModel):
     """
     Schema for incoming chat routing requests.
@@ -19,6 +27,10 @@ class ChatRequest(BaseModel):
         min_length=1,
         description="The chat message to analyze and route.",
         examples=["What is the runtime complexity of bubble sort?"],
+    )
+    history: List[ChatMessage] = Field(
+        default_factory=list,
+        description="Optional list of previous messages in the conversation to maintain short-term memory.",
     )
     conversation_id: Optional[str] = Field(
         default=None,

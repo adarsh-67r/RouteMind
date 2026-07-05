@@ -57,7 +57,7 @@ class GeminiProvider(BaseProvider):
         return "gemini"
 
     def generate_response(
-        self, prompt: str, model: str = None, **kwargs
+        self, prompt: str, model: str = None, messages: list = None, **kwargs
     ) -> Dict[str, Any]:
         """
         Generates a non-streaming chat response using Google's Gemini.
@@ -65,6 +65,7 @@ class GeminiProvider(BaseProvider):
         Args:
             prompt: The string message to send.
             model: The target model name (e.g., 'gemini-1.5-flash', 'gemini-2.5-flash').
+            messages: Optional list of conversation messages.
             **kwargs: Extra parameters passed to the generate_content API (e.g. temperature).
 
         Returns:
@@ -82,9 +83,37 @@ class GeminiProvider(BaseProvider):
         try:
             client = self.client
 
+            system_instruction = None
+            contents_to_send = None
+
+            if messages is not None:
+                # Separate system instructions from user/model messages
+                system_msgs = [m for m in messages if m.get("role") == "system"]
+                if system_msgs:
+                    system_instruction = "\n".join([m.get("content", "") for m in system_msgs])
+
+                # Map roles: user -> user, assistant -> model
+                contents_to_send = []
+                for m in messages:
+                    role = m.get("role")
+                    if role == "system":
+                        continue
+                    mapped_role = "model" if role == "assistant" else "user"
+                    contents_to_send.append({
+                        "role": mapped_role,
+                        "parts": [{"text": m.get("content", "")}]
+                    })
+            else:
+                contents_to_send = prompt
+
+            gen_kwargs = {**kwargs}
+            if system_instruction:
+                from google.genai import types
+                gen_kwargs["config"] = types.GenerateContentConfig(system_instruction=system_instruction)
+
             # Perform the API call to Gemini
             response = client.models.generate_content(
-                model=model_to_use, contents=prompt, **kwargs
+                model=model_to_use, contents=contents_to_send, **gen_kwargs
             )
 
             latency_ms = (time.perf_counter() - start_time) * 1000
