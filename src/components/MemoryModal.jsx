@@ -9,8 +9,8 @@ const MemoryModal = ({ isOpen, onClose }) => {
   const [memories, setMemories] = useState([])
   const [loading, setLoading] = useState(true)
   const [editingId, setEditingId] = useState(null)
-  const [editContent, setEditContent] = useState("")
-  const [editCategory, setEditCategory] = useState("")
+  const [editContent, setEditContent] = useState('')
+  const [editCategory, setEditCategory] = useState('')
 
   // Close on Escape
   useEffect(() => {
@@ -22,22 +22,31 @@ const MemoryModal = ({ isOpen, onClose }) => {
     return () => window.removeEventListener('keydown', onKey)
   }, [isOpen, onClose])
 
-  const loadMemories = async () => {
-    setLoading(true)
-    try {
-      const data = await api.get('/memories')
-      setMemories(data)
-    } catch (err) {
-      console.error('Failed to load memories:', err)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   // Fetch memories
   useEffect(() => {
-    if (isOpen) {
-      loadMemories()
+    if (!isOpen) return
+
+    let isMounted = true
+
+    const fetchMemories = async () => {
+      // Small delay to avoid synchronous state update in effect
+      await Promise.resolve()
+
+      if (isMounted) setLoading(true)
+      try {
+        const data = await api.get('/memories')
+        if (isMounted) setMemories(data)
+      } catch (err) {
+        console.error('Failed to load memories:', err)
+      } finally {
+        if (isMounted) setLoading(false)
+      }
+    }
+
+    fetchMemories()
+
+    return () => {
+      isMounted = false
     }
   }, [isOpen])
 
@@ -58,8 +67,8 @@ const MemoryModal = ({ isOpen, onClose }) => {
 
   const cancelEdit = () => {
     setEditingId(null)
-    setEditContent("")
-    setEditCategory("")
+    setEditContent('')
+    setEditCategory('')
   }
 
   const saveEdit = async (mem) => {
@@ -67,11 +76,9 @@ const MemoryModal = ({ isOpen, onClose }) => {
       const updated = await api.put(`/memories/${mem.id}`, {
         content: editContent,
         category: editCategory,
-        importance_score: mem.importance_score
+        importance_score: mem.importance_score,
       })
-      setMemories((prev) =>
-        prev.map((m) => (m.id === updated.id ? updated : m))
-      )
+      setMemories((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
       setEditingId(null)
     } catch (err) {
       console.error('Failed to update memory:', err)
@@ -115,28 +122,40 @@ const MemoryModal = ({ isOpen, onClose }) => {
             {loading ? (
               <p className="text-neutral-500 font-mono text-center py-4">Loading memories...</p>
             ) : memories.length === 0 ? (
-              <p className="text-neutral-500 font-mono text-center py-4">No memories stored yet. I will learn as we chat.</p>
+              <p className="text-neutral-500 font-mono text-center py-4">
+                No memories stored yet. I will learn as we chat.
+              </p>
             ) : (
               <div className="space-y-4">
                 {memories.map((mem) => (
-                  <div key={mem.id} className="p-4 bg-card-bg border border-border-app rounded-xl group relative transition-colors hover:border-purple-500/30">
-                    
+                  <div
+                    key={mem.id}
+                    className="p-4 bg-card-bg border border-border-app rounded-xl group relative transition-colors hover:border-purple-500/30"
+                  >
                     {editingId === mem.id ? (
                       <div className="space-y-3">
                         <div>
-                          <label className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1 block">Category</label>
-                          <select 
-                            value={editCategory} 
+                          <label className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1 block">
+                            Category
+                          </label>
+                          <select
+                            value={editCategory}
                             onChange={(e) => setEditCategory(e.target.value)}
                             className="bg-sidebar-bg border border-border-app rounded p-1.5 text-primary outline-none"
                           >
-                            {["Preference", "Project", "Goal", "Personal", "Work", "Fact"].map(cat => (
-                              <option key={cat} value={cat}>{cat}</option>
-                            ))}
+                            {['Preference', 'Project', 'Goal', 'Personal', 'Work', 'Fact'].map(
+                              (cat) => (
+                                <option key={cat} value={cat}>
+                                  {cat}
+                                </option>
+                              )
+                            )}
                           </select>
                         </div>
                         <div>
-                          <label className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1 block">Content</label>
+                          <label className="text-[10px] text-neutral-500 uppercase tracking-widest mb-1 block">
+                            Content
+                          </label>
                           <textarea
                             value={editContent}
                             onChange={(e) => setEditContent(e.target.value)}
@@ -144,10 +163,16 @@ const MemoryModal = ({ isOpen, onClose }) => {
                           />
                         </div>
                         <div className="flex justify-end gap-2 mt-2">
-                          <button onClick={cancelEdit} className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-red-400">
+                          <button
+                            onClick={cancelEdit}
+                            className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-red-400"
+                          >
                             <XCircle size={14} />
                           </button>
-                          <button onClick={() => saveEdit(mem)} className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-green-400">
+                          <button
+                            onClick={() => saveEdit(mem)}
+                            className="p-1.5 rounded-md hover:bg-neutral-800 text-neutral-400 hover:text-green-400"
+                          >
                             <Check size={14} />
                           </button>
                         </div>
@@ -158,7 +183,9 @@ const MemoryModal = ({ isOpen, onClose }) => {
                           <span className="text-[9px] font-semibold uppercase tracking-wider font-mono text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded-md mb-2 inline-block">
                             {mem.category}
                           </span>
-                          <p className="text-primary text-[13px] leading-relaxed select-text">{mem.content}</p>
+                          <p className="text-primary text-[13px] leading-relaxed select-text">
+                            {mem.content}
+                          </p>
                         </div>
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button

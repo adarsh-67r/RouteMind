@@ -569,10 +569,7 @@ const Sidebar = ({
           onClose={() => setTelemetryOpen(false)}
           stats={stats}
         />
-        <MemoryModal
-          isOpen={memoryOpen}
-          onClose={() => setMemoryOpen(false)}
-        />
+        <MemoryModal isOpen={memoryOpen} onClose={() => setMemoryOpen(false)} />
       </aside>
     </>
   )
