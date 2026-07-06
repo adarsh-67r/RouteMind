@@ -165,4 +165,30 @@ export const api = {
       throw error
     }
   },
+
+  /**
+   * Generic PUT request helper.
+   * @param {string} endpoint
+   * @param {object} body
+   * @param {number} [timeout]
+   * @returns {Promise<any>}
+   */
+  async put(endpoint, body, timeout) {
+    const url = `${BASE_URL}${endpoint}`
+    const options = {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify(body),
+    }
+    try {
+      const response = await fetchWithTimeout(url, options, timeout)
+      return await handleResponse(response)
+    } catch (error) {
+      console.error(`PUT ${endpoint} failed:`, error)
+      throw error
+    }
+  },
 }

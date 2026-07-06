@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Dict, Any
 from functools import lru_cache
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, BackgroundTasks
 
 from app.config import settings
 from app.schemas import ChatRequest, ChatResponse, TokenUsage
@@ -31,6 +31,8 @@ from app.errors import (
     FallbackError,
 )
 from app.services.health_monitor import health_monitor
+from app.services.memory_service import get_memories
+from app.services.memory_extractor_service import extract_memories
 
 logger = logging.getLogger("routemind.routes.chat")
 router = APIRouter()
@@ -65,6 +67,7 @@ def get_provider_manager() -> ProviderManager:
 )
 async def process_chat_message(
     request: ChatRequest,
+    background_tasks: BackgroundTasks,
     classifier: BaseIntentClassifier = Depends(get_classifier),
     routing_engine: LLMRouter = Depends(get_router),
     provider_mgr: ProviderManager = Depends(get_provider_manager),
@@ -214,6 +217,21 @@ async def process_chat_message(
         # Build complete conversation messages history normally
         conversation_messages = build_messages(history, request.message)
 
+    # Phase 4: Long-Term Memory Retrieval
+    # Inject known memories before any provider call
+    try:
+        user_id = getattr(request, "user_id", "default_user")
+        memories = get_memories(db, user_id)
+        if memories:
+            memory_texts = [f"- {m.content}" for m in memories]
+            memory_system_prompt = "Known User Memories:\n" + "\n".join(memory_texts)
+            
+            # Prepend memory block as system message
+            conversation_messages.insert(0, {"role": "system", "content": memory_system_prompt})
+            logger.info("Injected %d memories into context.", len(memories))
+    except Exception as e:
+        logger.error("Failed to retrieve or inject memories safely: %s", str(e))
+
     provider_response: Dict[str, Any] = {}
     used_fallback = False
     last_error = None
@@ -307,6 +325,22 @@ async def process_chat_message(
                         chat_session_service.save_message(
                             db, session.id, "assistant", provider_response.get("response", "")
                         )
+                        
+                        # Phase 4: Long-Term Memory Extraction Trigger (Every 10 messages)
+                        if (len(db_messages) + 2) % 10 == 0:
+                            # Use a separate session generator for the background task
+                            from app.database import SessionLocal
+                            
+                            def bg_extract():
+                                bg_db = SessionLocal()
+                                try:
+                                    logger.info("Triggering background memory extraction...")
+                                    extract_memories(bg_db, conversation_messages, getattr(request, "user_id", "default_user"), provider_mgr)
+                                finally:
+                                    bg_db.close()
+                                    
+                            background_tasks.add_task(bg_extract)
+                            
                     except Exception as e:
                         logger.error("Failed to save conversation messages to database: %s", str(e))
                         

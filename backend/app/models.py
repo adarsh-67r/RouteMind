@@ -4,7 +4,7 @@ SQLAlchemy database models for RouteMind chat sessions and message history.
 
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey, Text
+from sqlalchemy import Column, String, DateTime, ForeignKey, Text, Integer
 from sqlalchemy.orm import relationship
 from app.database import Base
 
@@ -48,3 +48,20 @@ class ChatMessage(Base):
 
     # Relationship to ChatSession
     session = relationship("ChatSession", back_populates="messages")
+
+
+class Memory(Base):
+    """
+    Model representing a long-term memory for a user.
+    Stores durable information across sessions.
+    Categories: Preference, Project, Goal, Personal, Work, Fact
+    """
+    __tablename__ = "memories"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(255), nullable=False, index=True)
+    content = Column(Text, nullable=False)
+    category = Column(String(50), nullable=False)
+    importance_score = Column(Integer, default=1)
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))

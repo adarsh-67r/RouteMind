@@ -15,7 +15,9 @@ from app.config import settings
 from app.routes.health import router as health_router
 from app.routes.chat import router as chat_router
 from app.routes.sessions import router as sessions_router
+from app.routes.memories import router as memories_router
 from app.errors import BaseRouteMindError
+from starlette.middleware.base import BaseHTTPMiddleware
 
 # Setup basic logging configuration as per standard practices
 logging.basicConfig(
@@ -36,6 +38,7 @@ async def lifespan(app: FastAPI):
     
     # Initialize SQLite database tables
     from app.database import Base, engine
+    from app import models
     Base.metadata.create_all(bind=engine)
     logger.info("Database tables initialized successfully.")
 
@@ -132,8 +135,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-from starlette.middleware.base import BaseHTTPMiddleware
-
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """
     Middleware to inject strict security headers into all responses.
@@ -152,3 +153,4 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.include_router(health_router, tags=["System"])
 app.include_router(chat_router, tags=["Chat"])
 app.include_router(sessions_router)
+app.include_router(memories_router)

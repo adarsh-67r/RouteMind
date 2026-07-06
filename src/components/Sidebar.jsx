@@ -13,6 +13,7 @@ import {
   X,
   Laptop,
   Search,
+  Brain,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 
@@ -21,6 +22,7 @@ const DEFAULT_STATS = { totalQueries: 0, savings: 0.0, models: {} }
 import Tooltip from './Tooltip'
 import SettingsModal from './SettingsModal'
 import TelemetryModal from './TelemetryModal'
+import MemoryModal from './MemoryModal'
 
 const MIN_WIDTH = 200
 const MAX_WIDTH = 480
@@ -42,6 +44,7 @@ const Sidebar = ({
   const [editTitle, setEditTitle] = useState('')
   const editInputRef = useRef(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
   const { theme, setTheme } = useTheme()
   const [searchQuery, setSearchQuery] = useState('')
   const [routingPolicy, setRoutingPolicy] = useState(() => {
@@ -510,6 +513,15 @@ const Sidebar = ({
                 <Settings size={15} />
               </button>
             </Tooltip>
+            <Tooltip text="Long-Term Memory" isCollapsed={isCollapsed}>
+              <button
+                onClick={() => setMemoryOpen((p) => !p)}
+                className="p-2 rounded-lg text-neutral-400 hover:text-purple-400 hover:bg-card-bg border border-transparent hover:border-border-app transition-all focus:outline-none focus-visible:ring-1 focus-visible:ring-purple-500/50"
+                aria-label="Toggle memory"
+              >
+                <Brain size={15} />
+              </button>
+            </Tooltip>
             <Tooltip
               text={`Theme: ${themeLabels[theme]} → ${themeLabels[nextThemeLabel]}`}
               isCollapsed={isCollapsed}
@@ -556,6 +568,10 @@ const Sidebar = ({
           isOpen={telemetryOpen}
           onClose={() => setTelemetryOpen(false)}
           stats={stats}
+        />
+        <MemoryModal
+          isOpen={memoryOpen}
+          onClose={() => setMemoryOpen(false)}
         />
       </aside>
     </>
