@@ -33,6 +33,7 @@ RouteMind eliminates the decision fatigue of choosing between AI tools. Instead 
 
 - **FastAPI:** Clean Python backend with health monitoring, CORS, and strict Security Headers (HSTS, Anti-Clickjacking).
 - **Session Memory:** SQLite + SQLAlchemy database tracks conversations and persists message history.
+- **Long-Term Memory:** Background extraction (every 10 messages) identifies durable facts and preferences, storing them in SQLite and prepending them to the system prompt.
 - **Context Compression:** Automatic AI summarization reduces token usage for long conversations.
 - **Provider Adapter Pattern:** `BaseProvider` ABC — adding a new LLM = one new file.
 - **Rule-Based Router:** Intent × Policy → model selection with automatic fallback.
@@ -71,7 +72,7 @@ RouteMind/
 │   │   │   └── intent_classifier.py  # BaseIntentClassifier + RuleBasedIntentClassifier
 │   │   ├── config.py            # Pydantic Settings + dotenv loader
 │   │   ├── database.py          # SQLite engine and sessionmaker
-│   │   ├── models.py            # SQLAlchemy ChatSession and ChatMessage models
+│   │   ├── models.py            # SQLAlchemy ChatSession, ChatMessage, and Memory models
 │   │   ├── main.py              # CORS, logging, security headers, routers
 │   │   ├── providers/
 │   │   │   ├── base.py          # Abstract BaseProvider + exception hierarchy
@@ -80,13 +81,16 @@ RouteMind/
 │   │   │   └── gemini_provider.py   # ✅ Live Google GenAI integration
 │   │   ├── routes/
 │   │   │   ├── chat.py          # POST /chat — validates, classifies, routes, calls provider
-│   │   │   └── health.py        # GET / and GET /health
+│   │   │   ├── health.py        # GET / and GET /health
+│   │   │   └── memories.py      # GET, PUT, DELETE for Long-Term Memory
 │   │   ├── schemas/
 │   │   │   └── chat.py          # ChatRequest + ChatResponse (nested: response/routing/metadata)
 │   │   └── services/
 │   │       ├── chat_session_service.py # CRUD operations for chat memory
 │   │       ├── conversation_service.py # Fetches history + appends context summaries
 │   │       ├── summary_service.py      # LLM context compression
+│   │       ├── memory_service.py       # CRUD & exact-match deduplication for long-term memory
+│   │       ├── memory_extractor_service.py # Background LLM logic to extract facts/preferences
 │   │       ├── provider_manager.py     # Lazy-loading provider registry + health cache
 │   │       └── router.py               # LLMRouter: intent × policy → RoutingDecision
 │   ├── routemind.db             # Local SQLite database (auto-generated)
@@ -105,6 +109,7 @@ RouteMind/
 │   │   ├── Sidebar.jsx
 │   │   ├── SettingsModal.jsx
 │   │   ├── TelemetryModal.jsx
+│   │   ├── MemoryModal.jsx
 │   │   ├── TypingIndicator.jsx
 │   │   ├── Tooltip.jsx
 │   │   ├── Navbar.jsx

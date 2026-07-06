@@ -11,8 +11,8 @@ RouteMind is an **intelligent AI model routing platform** with a unified chat in
 
 **Current status:**
 
-- **Frontend** — React SPA fully functional. Client service layer (`src/services/api.js` + `chatService.js`) calls the live FastAPI `/chat` endpoint. Stats are persisted in-memory and updated via window events.
-- **Backend** — FastAPI service fully operational. Four live provider adapters (Gemini, Groq, NVIDIA NIM, OpenRouter) are integrated. SQLite-powered persistent chat sessions, background conversation context summarization, rule-based intent classification, composite-scoring router, lazy-cached provider manager, and background health monitor are all active. Security headers middleware protects the API.
+- **Frontend** — React SPA fully functional. Client service layer (`src/services/api.js` + `chatService.js`) calls the live FastAPI `/chat` endpoint. Stats are persisted in-memory and updated via window events. Memory UI is fully integrated.
+- **Backend** — FastAPI service fully operational. Four live provider adapters (Gemini, Groq, NVIDIA NIM, OpenRouter) are integrated. SQLite-powered persistent chat sessions, background conversation context summarization, rule-based intent classification, composite-scoring router, lazy-cached provider manager, and background health monitor are all active. Long-Term Memory extraction runs periodically in the background. Security headers middleware protects the API.
 - **CI/CD** — GitHub Actions on every push to `main`: lint → test → build.
 - **Deployment** — Frontend on Vercel. Backend deployed and serving live requests on Render.
 
@@ -24,7 +24,7 @@ RouteMind is an **intelligent AI model routing platform** with a unified chat in
 
 1. User submits prompt via React frontend
 2. `POST /chat` hits the FastAPI backend
-3. `ConversationService` retrieves previous session history and active summaries
+3. `ConversationService` retrieves previous session history, active summaries, and **long-term memories**
 4. `RuleBasedIntentClassifier` classifies prompt → intent + confidence + complexity tier
 5. `LLMRouter` resolves intent × policy → `RoutingDecision` (provider, model, reason, score)
 6. `ProviderManager` retrieves cached provider instance
@@ -32,8 +32,9 @@ RouteMind is an **intelligent AI model routing platform** with a unified chat in
 8. Provider adapter calls downstream LLM API (Gemini, Groq, NVIDIA NIM, OpenRouter)
 9. On failure: up to 3 retries on same provider, then execute provider failover chain
 10. `ChatSessionService` logs the exchange and triggers `SummaryService` if token thresholds are exceeded
-11. Flat `ChatResponse` is returned to the frontend
-12. Frontend renders response + `RoutingCard` explainability panel
+11. If message count is a multiple of 10, triggers background `memory_extractor_service`
+12. Flat `ChatResponse` is returned to the frontend
+13. Frontend renders response + `RoutingCard` explainability panel
 
 ### Classifier Design
 
@@ -108,7 +109,8 @@ RouteMind/
 │   │   ├── routes/
 │   │   │   ├── __init__.py
 │   │   │   ├── chat.py                   # POST /chat orchestration
-│   │   │   └── health.py                 # GET / and GET /health
+│   │   │   ├── health.py                 # GET / and GET /health
+│   │   │   └── memories.py               # Memory management endpoints
 │   │   ├── schemas/
 │   │   │   ├── __init__.py
 │   │   │   └── chat.py                   # ChatRequest + flat ChatResponse
@@ -117,6 +119,8 @@ RouteMind/
 │   │       ├── chat_session_service.py   # CRUD for SQLite memory
 │   │       ├── conversation_service.py   # Context hydration
 │   │       ├── summary_service.py        # LLM token compression
+│   │       ├── memory_service.py         # DB CRUD for explicit memory
+│   │       ├── memory_extractor_service.py # Background extraction
 │   │       ├── health_monitor.py         # Background EMA-latency tracker
 │   │       ├── provider_manager.py       # Lazy-loading registry
 │   │       └── router.py                 # Composite-scoring engine
@@ -139,6 +143,7 @@ RouteMind/
 │   │   ├── ChatInput.jsx
 │   │   ├── ChatMessage.jsx
 │   │   ├── Footer.jsx
+│   │   ├── MemoryModal.jsx
 │   │   ├── Navbar.jsx
 │   │   ├── RoutingCard.jsx
 │   │   ├── SettingsModal.jsx
