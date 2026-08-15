@@ -168,11 +168,11 @@ class TestGroqProvider:
 
         # Instantiate provider and run
         provider = GroqProvider()
-        res = provider.generate_response("Hello", model="llama-3.3-70b-versatile")
+        res = provider.generate_response("Hello", model="openai/gpt-oss-20b")
 
         # Verify output
         assert res["response"] == "Hello from Groq"
-        assert res["selected_model"] == "llama-3.3-70b-versatile"
+        assert res["selected_model"] == "openai/gpt-oss-20b"
         assert res["provider"] == "groq"
         assert res["usage"]["prompt_tokens"] == 12
         assert res["usage"]["completion_tokens"] == 18
@@ -200,7 +200,7 @@ class TestGroqProvider:
 
         assert res["response"] == "Response"
         mock_client.chat.completions.create.assert_called_once_with(
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-20b",
             messages=messages
         )
 

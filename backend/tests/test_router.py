@@ -45,11 +45,11 @@ class TestPolicyModelSelection:
 
     def test_balanced_policy_groq(self, router):
         decision = router.select_route("coding", "balanced", ALL_PROVIDERS)
-        assert decision.model == "llama-3.3-70b-versatile"
+        assert decision.model == "openai/gpt-oss-20b"
 
     def test_quality_policy_groq(self, router):
         decision = router.select_route("coding", "quality", ALL_PROVIDERS)
-        assert decision.model == "llama-3.3-70b-versatile"
+        assert decision.model == "openai/gpt-oss-20b"
 
     def test_speed_policy_groq(self, router):
         decision = router.select_route("coding", "speed", ALL_PROVIDERS)

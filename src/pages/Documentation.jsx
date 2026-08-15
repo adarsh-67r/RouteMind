@@ -403,7 +403,7 @@ const Documentation = () => {
                 <span className="text-secondary uppercase tracking-wider text-[9px]">Groq</span>
                 <ul className="space-y-1 text-primary">
                   {[
-                    { model: 'llama-3.3-70b-versatile', policy: 'balanced / quality' },
+                    { model: 'openai/gpt-oss-20b', policy: 'balanced / quality' },
                     { model: 'llama-3.1-8b-instant', policy: 'speed / cost' },
                   ].map(({ model, policy }) => (
                     <li key={model} className="flex items-center justify-between gap-2">
@@ -634,7 +634,7 @@ const Documentation = () => {
               {[
                 {
                   q: 'Why not use Gemini directly?',
-                  a: "Gemini is a single model ecosystem. If you need low-latency coding, Groq's Llama 3.3 is often superior. If you need reasoning depth, NVIDIA NIM's Llama 3.1 70b wins. OpenRouter gives you powerful free-tier models for cost-sensitive tasks. RouteMind gives you all specialists under one workflow without managing multiple billing accounts.",
+                  a: "Gemini is a single model ecosystem. If you need low-latency coding, Groq's GPT-OSS 20B is a strong option. If you need reasoning depth, NVIDIA NIM's Llama 3.1 70b wins. OpenRouter gives you powerful free-tier models for cost-sensitive tasks. RouteMind gives you all specialists under one workflow without managing multiple billing accounts.",
                 },
                 {
                   q: 'Why not use OpenRouter directly?',

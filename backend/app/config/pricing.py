@@ -12,7 +12,7 @@ PRICING_TABLE = {
     "gemini-2.5-flash": 0.000000075,
     "gemini-1.5-pro": 0.00000125,
     "gemini-2.5-pro": 0.00000125,
-    "llama-3.3-70b-versatile": 0.0000007,
+    "openai/gpt-oss-20b": 0.000000075,
     "llama-3.1-8b-instant": 0.00000005,
     "cohere/north-mini-code:free": 0.0,
     "north-mini-code": 0.0,

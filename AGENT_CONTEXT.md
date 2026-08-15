@@ -59,7 +59,7 @@ Adding a new provider = create one file implementing `BaseProvider` + register i
 | Provider      | File                     | Models                                                                             |
 | :------------ | :----------------------- | :--------------------------------------------------------------------------------- |
 | Google Gemini | `gemini_provider.py`     | gemini-2.5-pro, gemini-2.5-flash, gemini-2.5-flash-lite                            |
-| Groq          | `groq_provider.py`       | llama-3.3-70b-versatile, llama-3.1-8b-instant                                      |
+| Groq          | `groq_provider.py`       | openai/gpt-oss-20b, llama-3.1-8b-instant                                           |
 | NVIDIA NIM    | `nvidia_provider.py`     | meta/llama-3.1-70b-instruct, meta/llama-3.1-8b-instruct                            |
 | OpenRouter    | `openrouter_provider.py` | deepseek/deepseek-r1-0528:free, qwen/qwen3-coder:free, cohere/north-mini-code:free |
 
@@ -234,7 +234,7 @@ Live integration using the `google-generativeai` SDK. Handles streaming disabled
 
 ### `app/providers/groq_provider.py`
 
-Live integration using the `groq` SDK (OpenAI-compatible). Supports `llama-3.3-70b-versatile` (quality/balanced) and `llama-3.1-8b-instant` (speed/cost).
+Live integration using the `groq` SDK (OpenAI-compatible). Supports `openai/gpt-oss-20b` (quality/balanced) and `llama-3.1-8b-instant` (speed/cost).
 
 ### `app/providers/nvidia_provider.py`
 
@@ -280,7 +280,7 @@ Background async task started at lifespan. Polls each provider's `health_check()
 
 | Policy     | Behaviour                      | Notes                                                |
 | :--------- | :----------------------------- | :--------------------------------------------------- |
-| `quality`  | Frontier / largest models      | gemini-2.5-pro, llama-3.3-70b, llama-3.1-70b         |
+| `quality`  | Frontier / largest models      | gemini-2.5-pro, openai/gpt-oss-20b, llama-3.1-70b     |
 | `speed`    | Lowest-latency models          | gemini-2.5-flash-lite, llama-3.1-8b, north-mini-code |
 | `cost`     | Cheapest (free-tier preferred) | Same model set as `speed` — see Known Bugs #3        |
 | `balanced` | Optimised compromise           | Pro or flash depending on complexity tier            |

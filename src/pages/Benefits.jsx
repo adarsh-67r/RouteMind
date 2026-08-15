@@ -128,7 +128,7 @@ const Benefits = () => {
                     </div>
                     <div className="flex items-center gap-2 mb-2">
                       <Cpu size={13} className="text-blue-500 dark:text-blue-400" />
-                      <span className="text-primary font-bold">Groq — llama-3.3-70b-versatile</span>
+                      <span className="text-primary font-bold">Groq — openai/gpt-oss-20b</span>
                     </div>
                     <div className="text-[10px] text-secondary leading-normal">
                       Reason: Low latency coding and debugging performance for React 19 concurrent
@@ -407,10 +407,10 @@ const Benefits = () => {
                 role: 'Developer',
                 sub: 'Refactoring & Review',
                 task: 'Review React Architecture',
-                model: 'llama-3.3-70b-versatile',
+                model: 'openai/gpt-oss-20b',
                 provider: 'Groq',
                 reason:
-                  'Selected for low-latency code understanding and debugging capabilities on Groq infrastructure.',
+                  'Selected for fast code understanding and debugging on Groq infrastructure.',
               },
               {
                 tag: 'RES',

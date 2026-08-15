@@ -42,10 +42,10 @@ class LLMRouter:
                 "quality": "gemini-2.5-pro",
             },
             "groq": {
-                "balanced": "llama-3.3-70b-versatile",
+                "balanced": "openai/gpt-oss-20b",
                 "speed": "llama-3.1-8b-instant",
                 "cost": "llama-3.1-8b-instant",
-                "quality": "llama-3.3-70b-versatile",
+                "quality": "openai/gpt-oss-20b",
             },
             "nvidia": {
                 "balanced": "meta/llama-3.1-70b-instruct",
@@ -71,7 +71,7 @@ class LLMRouter:
             "gemini-2.5-flash-lite": 95.0,
             "meta/llama-3.1-8b-instruct": 95.0,
             "gemini-2.5-flash": 90.0,
-            "llama-3.3-70b-versatile": 75.0,
+            "openai/gpt-oss-20b": 90.0,
             "meta/llama-3.1-70b-instruct": 75.0,
             "gemini-2.5-pro": 50.0,
         }

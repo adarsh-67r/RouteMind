@@ -24,9 +24,9 @@ const EXAMPLES = [
       'Comparing Inference Models...',
       'Evaluating Memory & Costs...',
     ],
-    selectedModel: 'Llama 3.3 (Groq)',
+    selectedModel: 'GPT-OSS 20B (Groq)',
     reason:
-      'Routed to Llama 3.3 (Groq) due to superior code logic evaluation and sub-second generation speeds.',
+      'Routed to GPT-OSS 20B (Groq) for fast code logic evaluation and generation.',
     cost: '$0.00018',
     savings: '85%',
   },

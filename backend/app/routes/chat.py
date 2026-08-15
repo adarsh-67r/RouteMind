@@ -419,7 +419,7 @@ async def process_chat_message(
         "gemini-2.5-flash": 98,
         "gemini-1.5-pro": 85,
         "gemini-2.5-pro": 85,
-        "llama-3.3": 92,
+        "gpt-oss-20b": 95,
         "llama-3.1": 97,
         "cohere": 100,
         "north-mini-code": 100,
@@ -436,7 +436,9 @@ async def process_chat_message(
     # Calculate response quality based on model capability
     response_quality = 90  # Default fallback
     model_lower = selected_model_name.lower()
-    if "llama" in model_lower:
+    if "gpt-oss-20b" in model_lower:
+        response_quality = 92
+    elif "llama" in model_lower:
         if "3.3" in model_lower or "70b" in model_lower:
             response_quality = 94
         else:

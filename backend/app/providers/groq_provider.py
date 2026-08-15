@@ -37,7 +37,7 @@ class GroqProvider(BaseProvider):
         Loads the API key dynamically from settings.
         """
         self.api_key = settings.GROQ_API_KEY
-        self.default_model = "llama-3.3-70b-versatile"
+        self.default_model = "openai/gpt-oss-20b"
         self._client = None
         logger.info("Initializing provider: groq")
 

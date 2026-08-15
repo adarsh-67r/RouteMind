@@ -120,7 +120,7 @@ class ChatResponse(BaseModel):
     selected_model: str = Field(
         ...,
         description="The specific AI model that processed the request.",
-        examples=["llama-3.3-70b-versatile"],
+        examples=["openai/gpt-oss-20b"],
     )
     routing_policy: str = Field(
         ...,
@@ -137,7 +137,7 @@ class ChatResponse(BaseModel):
     reason: str = Field(
         ...,
         description="Explaining rationale for why this model and provider were selected.",
-        examples=["Selected Llama-3.3-70b-versatile on Groq for high-quality reasoning."],
+        examples=["Selected GPT-OSS 20B on Groq for high-quality reasoning."],
     )
     routing_reason: str = Field(
         ...,

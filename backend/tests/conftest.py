@@ -26,7 +26,7 @@ def mock_providers(monkeypatch):
         "app.providers.groq_provider.GroqProvider.generate_response",
         lambda self, prompt, model=None, **kwargs: {
             "response": "Mocked Groq Response",
-            "selected_model": model or "llama-3.3-70b-versatile",
+            "selected_model": model or "openai/gpt-oss-20b",
             "provider": "groq",
             "latency_ms": 5.0,
             "usage": {"prompt_tokens": 6, "completion_tokens": 12, "total_tokens": 18},
