@@ -280,7 +280,7 @@ Background async task started at lifespan. Polls each provider's `health_check()
 
 | Policy     | Behaviour                      | Notes                                                |
 | :--------- | :----------------------------- | :--------------------------------------------------- |
-| `quality`  | Frontier / largest models      | gemini-2.5-pro, openai/gpt-oss-20b, llama-3.1-70b     |
+| `quality`  | Frontier / largest models      | gemini-2.5-pro, openai/gpt-oss-20b, llama-3.1-70b    |
 | `speed`    | Lowest-latency models          | gemini-2.5-flash-lite, llama-3.1-8b, north-mini-code |
 | `cost`     | Cheapest (free-tier preferred) | Same model set as `speed` — see Known Bugs #3        |
 | `balanced` | Optimised compromise           | Pro or flash depending on complexity tier            |

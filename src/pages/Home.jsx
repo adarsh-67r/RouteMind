@@ -25,8 +25,7 @@ const EXAMPLES = [
       'Evaluating Memory & Costs...',
     ],
     selectedModel: 'GPT-OSS 20B (Groq)',
-    reason:
-      'Routed to GPT-OSS 20B (Groq) for fast code logic evaluation and generation.',
+    reason: 'Routed to GPT-OSS 20B (Groq) for fast code logic evaluation and generation.',
     cost: '$0.00018',
     savings: '85%',
   },
