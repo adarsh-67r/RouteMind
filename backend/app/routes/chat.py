@@ -288,6 +288,10 @@ async def process_chat_message(
                     messages=conversation_messages,
                 )
                 latency = (time.perf_counter() - start_call_time) * 1000.0
+
+                # Reasoning models can spend their whole output budget before writing an answer
+                if not (provider_response.get("response") or "").strip():
+                    raise ProviderAPIError(f"{attempt_provider_name} returned an empty response")
                 
                 logger.info(
                     "Stage 4 [Provider Call]: %s response received. Latency: %.2f ms, "
@@ -400,7 +404,7 @@ async def process_chat_message(
 
     from app.config.pricing import calculate_cost_usd
 
-    estimated_cost_usd = calculate_cost_usd(selected_model_name, total_tokens)
+    estimated_cost_usd = calculate_cost_usd(selected_model_name, prompt_tokens, total_tokens)
 
     # Dynamic metrics calculation
     latency_index = max(0, min(100, int(100 - (latency_ms / 50.0))))
@@ -419,6 +423,7 @@ async def process_chat_message(
         "gemini-2.5-flash": 98,
         "gemini-1.5-pro": 85,
         "gemini-2.5-pro": 85,
+        "gpt-oss-120b": 90,
         "gpt-oss-20b": 95,
         "llama-3.1": 97,
         "cohere": 100,
@@ -436,7 +441,9 @@ async def process_chat_message(
     # Calculate response quality based on model capability
     response_quality = 90  # Default fallback
     model_lower = selected_model_name.lower()
-    if "gpt-oss-20b" in model_lower:
+    if "gpt-oss-120b" in model_lower:
+        response_quality = 94
+    elif "gpt-oss-20b" in model_lower:
         response_quality = 92
     elif "llama" in model_lower:
         if "3.3" in model_lower or "70b" in model_lower:

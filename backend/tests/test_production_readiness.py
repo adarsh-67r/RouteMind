@@ -100,6 +100,27 @@ class TestRetryAndFallbackOrchestration:
         assert response.status_code == 200
         assert response.json()["content"] == "Fallback gemini answer"
 
+    @patch("app.routes.chat.ProviderManager.get_provider")
+    def test_empty_response_switches_provider(self, mock_get_provider):
+        mock_groq = MagicMock()
+        mock_groq.generate_response.return_value = {"response": "", "usage": {}}
+        mock_other = MagicMock()
+        mock_other.generate_response.return_value = {"response": "Fallback answer", "usage": {}}
+        mock_get_provider.side_effect = lambda name: mock_groq if name == "groq" else mock_other
+
+        response = TestClient(app).post("/chat", json={"message": "debug python"})
+        assert response.status_code == 200
+        assert response.json()["content"] == "Fallback answer"
+        assert response.json()["fallback_used"] is True
+        mock_groq.generate_response.assert_called_once()
+
+    @patch("app.routes.chat.ProviderManager.get_provider")
+    def test_all_empty_responses_return_error(self, mock_get_provider):
+        mock_get_provider.return_value.generate_response.return_value = {"response": " ", "usage": {}}
+
+        response = TestClient(app).post("/chat", json={"message": "debug python"})
+        assert response.status_code >= 500
+
 
 class TestHealthMonitorService:
     """Tests for the Background HealthMonitor."""

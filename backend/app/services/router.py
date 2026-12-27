@@ -43,9 +43,9 @@ class LLMRouter:
             },
             "groq": {
                 "balanced": "openai/gpt-oss-20b",
-                "speed": "llama-3.1-8b-instant",
-                "cost": "llama-3.1-8b-instant",
-                "quality": "openai/gpt-oss-20b",
+                "speed": "openai/gpt-oss-20b",
+                "cost": "openai/gpt-oss-20b",
+                "quality": "openai/gpt-oss-120b",
             },
             "nvidia": {
                 "balanced": "meta/llama-3.1-70b-instruct",
@@ -67,11 +67,11 @@ class LLMRouter:
             "deepseek/deepseek-r1-0528:free": 100.0,
             "qwen/qwen3-coder:free": 100.0,
             "cohere/north-mini-code:free": 100.0,
-            "llama-3.1-8b-instant": 95.0,
             "gemini-2.5-flash-lite": 95.0,
             "meta/llama-3.1-8b-instruct": 95.0,
             "gemini-2.5-flash": 90.0,
             "openai/gpt-oss-20b": 90.0,
+            "openai/gpt-oss-120b": 75.0,
             "meta/llama-3.1-70b-instruct": 75.0,
             "gemini-2.5-pro": 50.0,
         }
@@ -162,10 +162,12 @@ class LLMRouter:
 
             # Composite Multi-Factor Score:
             # 0.35 * capability + 0.20 * latency + 0.15 * cost + 0.15 * health + 0.15 * success
+            # Quality ignores price, so the cost weight goes to capability instead.
+            capability_weight, cost_weight = (0.50, 0.0) if effective_policy == "quality" else (0.35, 0.15)
             score = (
-                0.35 * capability +
+                capability_weight * capability +
                 0.20 * latency_score +
-                0.15 * cost_score +
+                cost_weight * cost_score +
                 0.15 * health_score +
                 0.15 * historical_success_score
             )
