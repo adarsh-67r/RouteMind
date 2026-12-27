@@ -49,11 +49,11 @@ class TestPolicyModelSelection:
 
     def test_quality_policy_groq(self, router):
         decision = router.select_route("coding", "quality", ALL_PROVIDERS)
-        assert decision.model == "openai/gpt-oss-20b"
+        assert decision.model == "openai/gpt-oss-120b"
 
     def test_speed_policy_groq(self, router):
         decision = router.select_route("coding", "speed", ALL_PROVIDERS)
-        assert decision.model == "llama-3.1-8b-instant"
+        assert decision.model == "openai/gpt-oss-20b"
 
     def test_speed_policy_gemini(self, router):
         decision = router.select_route("document", "speed", ALL_PROVIDERS)
@@ -65,7 +65,14 @@ class TestPolicyModelSelection:
 
     def test_cost_policy_selects_cheap_model(self, router):
         decision = router.select_route("coding", "cost", ALL_PROVIDERS)
-        assert decision.model == "llama-3.1-8b-instant"
+        assert decision.model == "openai/gpt-oss-20b"
+
+    def test_quality_policy_ignores_cost(self, router):
+        from app.services.health_monitor import health_monitor
+
+        health_monitor.statuses["gemini"].latency_ms = 500.0
+        decision = router.select_route("general", "quality", ALL_PROVIDERS)
+        assert decision.model == "gemini-2.5-pro"
 
 
 class TestFallbackBehavior:

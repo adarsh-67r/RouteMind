@@ -403,8 +403,8 @@ const Documentation = () => {
                 <span className="text-secondary uppercase tracking-wider text-[9px]">Groq</span>
                 <ul className="space-y-1 text-primary">
                   {[
-                    { model: 'openai/gpt-oss-20b', policy: 'balanced / quality' },
-                    { model: 'llama-3.1-8b-instant', policy: 'speed / cost' },
+                    { model: 'openai/gpt-oss-120b', policy: 'quality' },
+                    { model: 'openai/gpt-oss-20b', policy: 'balanced / speed / cost' },
                   ].map(({ model, policy }) => (
                     <li key={model} className="flex items-center justify-between gap-2">
                       <span className="flex items-center gap-2">
